@@ -91,21 +91,22 @@ for _, file in ipairs(files) do
     assert(loadfile(file))("EZPlate", ns)
 end
 fire("ADDON_LOADED", "Other")
-EZPlateDB.scenes = { world = { colors = { quest = "00E5FF" } } }
+EZPlateDB.scenes = { world = { questColorVersion = 2, colors = { quest = "00B2C6" } } }
 fire("ADDON_LOADED", "EZPlate")
-assert(settings.EZPLATE_WORLD_COLOR_QUEST.get() == "ff00B2C6")
+assert(settings.EZPLATE_WORLD_COLOR_QUEST.get() == "ff00E5FF")
+assert(EZPlateDB.scenes.world.questColorVersion == nil)
 local cyan = { questColorUpdated = true, colors = { quest = "00FFFF" } }
 ns.scenes[2].MigrateColors(cyan)
 assert(cyan.colors.quest == nil)
 cyan.colors.quest = "00FFFF"
 ns.scenes[2].MigrateColors(cyan)
 assert(cyan.colors.quest == "00FFFF")
-local custom = { colors = { quest = "123456" } }
+local custom = { questColorVersion = 2, colors = { quest = "123456" } }
 ns.scenes[2].MigrateColors(custom)
 assert(custom.colors.quest == "123456")
-custom.colors.quest = "00E5FF"
+custom.colors.quest = "00B2C6"
 ns.scenes[2].MigrateColors(custom)
-assert(custom.colors.quest == "00E5FF")
+assert(custom.colors.quest == "00B2C6")
 fire("PLAYER_ENTERING_WORLD")
 local unit = "nameplate1"
 local texture, frame = add(unit, 91)
@@ -189,7 +190,7 @@ assert(EZPlateDB.scenes.world.colors.rare == "ABCDEF" and EZPlateDB.scenes.world
 assert(EZPlateDB.scenes.dungeon.colors.large == "987654")
 mob.class, mob.neutral = "normal", true
 fire("UNIT_FACTION", unit)
-assert(texture.color == "00B2C6")
+assert(texture.color == "00E5FF")
 fire("UNIT_HEALTH", unit)
 assert(queries == 1)
 mob.lines = {{type = 3, leftText = "10/10"}, {type = 3, leftText = "100%"},
@@ -201,21 +202,21 @@ assert(queries == 2)
 table.insert(mob.lines, {type = 1})
 table.insert(mob.lines, {type = 3, leftText = "进度：45%"})
 fire("QUEST_LOG_UPDATE")
-assert(texture.color == "00B2C6")
+assert(texture.color == "00E5FF")
 mob.secret = true
 fire("QUEST_LOG_UPDATE")
 assert(texture.color == "native" and queries == 3)
 mob.secret = nil
 mob.lines = {{type = 2, guid = "my-guid"}, {type = 3, leftText = "0/1"}}
 healthHook(frame)
-assert(texture.color == "00B2C6")
+assert(texture.color == "00E5FF")
 for _, flag in ipairs({"player", "controlled", "dead", "friendly"}) do
     mob[flag] = true
     fire("UNIT_FLAGS", unit)
     assert(texture.color == "native")
     mob[flag] = nil
     healthHook(frame)
-    assert(texture.color == "00B2C6")
+    assert(texture.color == "00E5FF")
 end
 fire("NAME_PLATE_UNIT_REMOVED", unit)
 healthHook(frame)

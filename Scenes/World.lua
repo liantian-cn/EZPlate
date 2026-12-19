@@ -8,18 +8,20 @@ local world = {
         { key = "rareElite", defaultHex = "FF9900", label = "稀有精英" },
         { key = "rare", defaultHex = "FF9900", label = "稀有" },
         { key = "elite", defaultHex = "C656FE", label = "精英" },
-        { key = "quest", defaultHex = "00B2C6", label = "任务怪" },
+        { key = "quest", defaultHex = "00E5FF", label = "任务怪" },
     },
 }
 table.insert(ns.scenes, world)
 
 function world.MigrateColors(config)
-    -- 旧版也会保存默认值。只迁移一次，之后允许玩家重新选回旧色。
-    if config.questColorVersion == 2 then return end
-    local previousDefault = config.questColorUpdated and "00FFFF" or "00E5FF"
-    if config.colors.quest == previousDefault then config.colors.quest = nil end
+    -- 只重置两个试色版本保存的默认值，清除标记后不再迁移。
+    if config.questColorVersion == 2 and config.colors.quest == "00B2C6" then
+        config.colors.quest = nil
+    elseif config.questColorUpdated and config.colors.quest == "00FFFF" then
+        config.colors.quest = nil
+    end
     config.questColorUpdated = nil
-    config.questColorVersion = 2
+    config.questColorVersion = nil
 end
 
 function world.Matches(info)
