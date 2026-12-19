@@ -1,5 +1,5 @@
 ## Interface: 16001, 120000, 120001, 120005, 120007, 120100, 120105, 120107
-## Title: |cFFFF9900E|r|cFF00E5FFZ|r|cFFDD88FE姓名板|r
+## Title: |cFFFF9900E|r|cFF00E5FFZ|r |cFF9A9F9D|||r |cFFDD88FE姓名板|r
 ## Category: EZ
 ## IconTexture: Interface\Icons\INV_Misc_Spyglass_03
 ## Notes: Colors Blizzard nameplate health and cast bars. Customize colors separately for dungeons, delves, raids, and the open world.
