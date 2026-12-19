@@ -40,6 +40,7 @@ function ns.InitSettings()
             db.scenes[scene.id] = config
         end
         if type(config.colors) ~= "table" then config.colors = {} end
+        if scene.MigrateColors then scene.MigrateColors(config) end
         scene.colors = {}
         layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(scene.label))
         for _, spec in ipairs(scene.colorSpecs) do

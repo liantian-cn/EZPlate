@@ -8,10 +8,18 @@ local world = {
         { key = "rareElite", defaultHex = "FF9900", label = "稀有精英" },
         { key = "rare", defaultHex = "FF9900", label = "稀有" },
         { key = "elite", defaultHex = "C656FE", label = "精英" },
-        { key = "quest", defaultHex = "00E5FF", label = "任务怪" },
+        { key = "quest", defaultHex = "00FFFF", label = "任务怪" },
     },
 }
 table.insert(ns.scenes, world)
+
+function world.MigrateColors(config)
+    -- 旧版也会保存默认值。只迁移一次，之后允许玩家重新选回旧色。
+    if not config.questColorUpdated then
+        if config.colors.quest == "00E5FF" then config.colors.quest = nil end
+        config.questColorUpdated = true
+    end
+end
 
 function world.Matches(info)
     return info.zone == "none" and info.kind == "none"
