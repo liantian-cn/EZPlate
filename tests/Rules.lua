@@ -28,6 +28,7 @@ local function loadRules()
     ns = {}
     assert(loadfile("Core/Rules.lua"))("EZPlate", ns)
     assert(loadfile("Scenes/Dungeon.lua"))("EZPlate", ns)
+    assert(loadfile("Scenes/Delve.lua"))("EZPlate", ns)
     assert(ns.SelectScene().id == "dungeon")
 end
 local function check(expected)
@@ -66,10 +67,12 @@ mob.job, mob.threat = secret, secret
 check("normal")
 mob.mana = true
 check("caster")
+local hasPowerType = UnitHasPowerType
 UnitHasPowerType, mob.power = nil, 0
 check("caster")
 mob.power = secret
 check("normal")
+UnitHasPowerType = hasPowerType
 
 role = "TANK"
 mob = { level = 89, class = "rareelite", threat = 0 }
@@ -92,11 +95,42 @@ check("elite")
 kind, difficulty = "raid", 16
 assert(not ns.SelectScene() and not EZPlateDB.dungeonInstance)
 kind, difficulty = "party", 208
-assert(not ns.SelectScene())
+assert(ns.SelectScene().id == "delve")
+playerLevel = 90
+mob = { class = "elite", level = 90, mana = true, threat = 0 }
+check("elite")
+mob.level = 91
+check("elite")
+mob.level = 92
+check("boss")
+mob.level = 93
+check("elite")
+mob.level = 90
+for class, expected in pairs({
+    rare = "rare", rareelite = "rare", worldboss = "boss", minus = "trivial",
+    trivial = "trivial", normal = "caster",
+}) do
+    mob.class = class
+    check(expected)
+end
+mob.class, mob.mana, mob.job = "normal", false, "PALADIN"
+check("caster")
+mob.job = "WARRIOR"
+check("normal")
+mob.level = -1
+check("boss")
+kind = "scenario"
+assert(ns.SelectScene().id == "delve")
 difficulty = 1
-C_DelvesUI = { HasActiveDelve = function() return true end }
 assert(not ns.SelectScene())
+C_DelvesUI = { HasActiveDelve = function() return true end }
+assert(ns.SelectScene().id == "delve")
+kind = "none"
+assert(not ns.SelectScene())
+kind = "party"
+assert(ns.SelectScene().id == "delve")
 C_DelvesUI = nil
+mob = { class = "elite" }
 playerLevel, mob.level = 90, 92
 for _, id in ipairs({1, 2, 23, 8, 24}) do
     difficulty = id

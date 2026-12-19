@@ -6,6 +6,7 @@
 
 Core\Rules.lua
 Scenes\Dungeon.lua
+Scenes\Delve.lua
 Scenes\World.lua
 Core\Settings.lua
 Core\Cast.lua

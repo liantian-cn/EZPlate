@@ -17,14 +17,10 @@ local dungeon = {
 table.insert(ns.scenes, dungeon)
 
 function dungeon.Matches(info)
-    return info.zone ~= "none" and info.zone ~= "neighbourhood" and info.zone ~= "interior"
-        and info.kind == "party" and info.difficulty ~= 208
-        and not (C_DelvesUI and C_DelvesUI.HasActiveDelve and C_DelvesUI.HasActiveDelve())
+    return info.inInstance and info.kind == "party" and not info.inDelve
 end
 
-function dungeon.Eligible(unit)
-    return not UnitIsTapDenied(unit) and UnitIsEnemy("player", unit) and UnitSelectionType(unit) ~= 2
-end
+dungeon.Eligible = ns.IsHostileMob
 
 function dungeon.HealthKey(unit)
     local threatColor = ns.ThreatColorKey(unit)

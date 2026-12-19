@@ -26,10 +26,10 @@ function UnitSelectionType(unit) return units[unit].neutral and 2 or 0 end
 C_NamePlate = { GetNamePlateForUnit = function(unit) return plates[unit] end }
 
 local ns, settings = {}, {}
-local kind, headers, delayed = "none", {}
+local kind, headers, delayed, difficulty = "none", {}, nil, 1
 C_Timer = { After = function(_, fn) delayed = fn end }
 function IsInInstance() return kind ~= "none", kind end
-function GetInstanceInfo() return "", kind, 1 end
+function GetInstanceInfo() return "", kind, difficulty end
 local playerLevel = 90
 function UnitLevel() return 45 end
 function UnitEffectiveLevel(unit) return unit == "player" and playerLevel or units[unit].level end
@@ -85,7 +85,7 @@ local function add(unit, level)
 end
 
 EZPlateDB = { colors = { large = "bad", normal = "aabbcc" }, dungeonInstance = { difficulty = 1, level = 45 } }
-local files = {"Core/Rules.lua", "Scenes/Dungeon.lua", "Scenes/World.lua",
+local files = {"Core/Rules.lua", "Scenes/Dungeon.lua", "Scenes/Delve.lua", "Scenes/World.lua",
     "Core/Settings.lua", "Core/Cast.lua", "Core/Nameplates.lua"}
 for _, file in ipairs(files) do
     assert(loadfile(file))("EZPlate", ns)
@@ -95,23 +95,24 @@ EZPlateDB.scenes = { world = { questColorVersion = 2, colors = { quest = "00B2C6
 fire("ADDON_LOADED", "EZPlate")
 assert(settings.EZPLATE_WORLD_COLOR_QUEST.get() == "ff00E5FF")
 assert(EZPlateDB.scenes.world.questColorVersion == nil)
+local world = ns.scenes[3]
 local cyan = { questColorUpdated = true, colors = { quest = "00FFFF" } }
-ns.scenes[2].MigrateColors(cyan)
+world.MigrateColors(cyan)
 assert(cyan.colors.quest == nil)
 cyan.colors.quest = "00FFFF"
-ns.scenes[2].MigrateColors(cyan)
+world.MigrateColors(cyan)
 assert(cyan.colors.quest == "00FFFF")
 local custom = { questColorVersion = 2, colors = { quest = "123456" } }
-ns.scenes[2].MigrateColors(custom)
+world.MigrateColors(custom)
 assert(custom.colors.quest == "123456")
 custom.colors.quest = "00B2C6"
-ns.scenes[2].MigrateColors(custom)
+world.MigrateColors(custom)
 assert(custom.colors.quest == "00B2C6")
 fire("PLAYER_ENTERING_WORLD")
 local unit = "nameplate1"
 local texture, frame = add(unit, 91)
 assert(texture.color == "C656FE" and frame.castBar.color == "native")
-assert(table.concat(headers, ",") == "五人本,户外" and settings.EZPLATE_DUNGEON_COLOR_NORMAL.get() == "ff7F7F80")
+assert(table.concat(headers, ",") == "五人本,地下堡,户外" and settings.EZPLATE_DUNGEON_COLOR_NORMAL.get() == "ff7F7F80")
 assert(EZPlateDB.colors.normal == "aabbcc")
 for _, key in ipairs({"NORMAL", "ELITE", "LARGE", "BOSS", "CASTER", "THREAT", "TRANSITION", "INTERRUPTIBLE", "LOCKED"}) do
     assert(settings["EZPLATE_DUNGEON_COLOR_" .. key])
@@ -171,6 +172,25 @@ assert(texture.color == "native")
 kind = "party"
 fire("PLAYER_ENTERING_WORLD")
 assert(texture.color == "987654" and frame.castBar.color == "FEF412")
+kind, difficulty = "scenario", 208
+fire("PLAYER_ENTERING_WORLD")
+assert(ns.activeScene.id == "delve" and texture.color == "C656FE" and boss.color == "DD88FE")
+units[unit].threat = 3
+fire("UNIT_THREAT_SITUATION_UPDATE", unit)
+assert(texture.color == "C656FE")
+settings.EZPLATE_DELVE_COLOR_ELITE.set("ffabcdef")
+settings.EZPLATE_DELVE_COLOR_INTERRUPTIBLE.set("ff112233")
+assert(texture.color == "ABCDEF" and frame.castBar.color == "112233")
+assert(EZPlateDB.scenes.delve.colors.elite == "ABCDEF" and EZPlateDB.scenes.dungeon.colors.elite == "21A91E")
+for _, flag in ipairs({"neutral", "denied"}) do
+    units[unit][flag] = true
+    fire("UNIT_FACTION", unit)
+    assert(texture.color == "native" and frame.castBar.color == "native")
+    units[unit][flag] = nil
+    fire("UNIT_FACTION", unit)
+    assert(texture.color == "ABCDEF" and frame.castBar.color == "112233")
+end
+difficulty = 1
 kind = "none"
 fire("PLAYER_ENTERING_WORLD")
 local mob = units[unit]

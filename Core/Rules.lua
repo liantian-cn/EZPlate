@@ -5,7 +5,11 @@ ns.scenes = {}
 function ns.SelectScene()
     local _, zone = IsInInstance()
     local _, kind, difficulty = GetInstanceInfo()
-    local info = { zone = zone, kind = kind, difficulty = difficulty }
+    local inInstance = zone ~= "none" and zone ~= "neighbourhood" and zone ~= "interior"
+    -- 五人本和地下堡共用一次判定，避免地下堡被 party 类型抢先匹配。
+    local inDelve = inInstance and (difficulty == 208
+        or (C_DelvesUI and C_DelvesUI.HasActiveDelve and C_DelvesUI.HasActiveDelve()))
+    local info = { zone = zone, kind = kind, difficulty = difficulty, inInstance = inInstance, inDelve = inDelve }
     for _, scene in ipairs(ns.scenes) do
         if scene.Matches(info) then
             ns.activeScene = scene
@@ -13,6 +17,10 @@ function ns.SelectScene()
         end
     end
     ns.activeScene = nil
+end
+
+function ns.IsHostileMob(unit)
+    return not UnitIsTapDenied(unit) and UnitIsEnemy("player", unit) and UnitSelectionType(unit) ~= 2
 end
 
 local function known(value)
