@@ -5,6 +5,7 @@ local role, playerLevel = "DAMAGER", 88
 EZPlateDB = {}
 Enum = { PowerType = { Mana = 0 } }
 function issecretvalue(value) return value == secret end
+function IsInInstance() return kind ~= "none", kind end
 function GetInstanceInfo()
     return "", kind, difficulty, nil, nil, nil, nil, map, nil, lfg, nil, server
 end
@@ -28,11 +29,13 @@ C_SpecializationInfo = {
     GetSpecializationInfo = function() return nil, nil, nil, nil, role end,
 }
 local function loadRules()
-    assert(loadfile("Rules.lua"))("EZPlate", ns)
-    ns.ResetContext()
+    ns = {}
+    assert(loadfile("Core/Rules.lua"))("EZPlate", ns)
+    assert(loadfile("Scenes/Dungeon.lua"))("EZPlate", ns)
+    assert(ns.SelectScene().id == "dungeon")
 end
 local function check(expected)
-    local key = ns.HealthKey("nameplate1")
+    local key = ns.activeScene.HealthKey("nameplate1")
     assert(key == expected, key .. " ~= " .. expected)
 end
 loadRules()
@@ -78,31 +81,24 @@ mob.target = "party"
 check("threat")
 mob.combat = false
 check("elite")
-assert(ns.Observe("nameplate1"))
+assert(ns.activeScene.Observe("nameplate1"))
 mob.level = 90
 loadRules()
 check("large")
 server = 6
-ns.ResetContext()
+ns.SelectScene()
 check("elite")
 kind, difficulty, lfg = "raid", 16, nil
-ns.ResetContext()
-check("large")
-mob.level = 89
-check("elite")
-mob.boss = true
-check("boss")
-kind, difficulty = "scenario", 208
-ns.ResetContext()
-mob.level = 86
-assert(ns.Observe("nameplate1"))
-mob.level = 88
-check("boss")
-kind, difficulty = "none", 0
-ns.ResetContext()
-assert(not ns.Observe("nameplate1") and not EZPlateDB.instance)
-check("elite")
-kind = "arena"
-ns.ResetContext()
-assert(ns.pvp)
+assert(not ns.SelectScene() and not EZPlateDB.dungeonInstance)
+kind, difficulty = "party", 208
+assert(not ns.SelectScene())
+difficulty = 1
+C_DelvesUI = { HasActiveDelve = function() return true end }
+assert(not ns.SelectScene())
+C_DelvesUI = nil
+for _, id in ipairs({1, 2, 23, 8, 24}) do
+    difficulty = id
+    assert(ns.SelectScene().id == "dungeon")
+    check("boss")
+end
 print("Rules OK")

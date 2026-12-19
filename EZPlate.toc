@@ -4,7 +4,8 @@
 ## SavedVariables: EZPlateDB
 ## Version: 20261219
 
-Settings.lua
-Rules.lua
-Cast.lua
-EZPlate.lua
+Core\Rules.lua
+Scenes\Dungeon.lua
+Core\Settings.lua
+Core\Cast.lua
+Core\Nameplates.lua

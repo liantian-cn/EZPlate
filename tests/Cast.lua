@@ -3,7 +3,7 @@ local unit = "nameplate1"
 local cast, channel, eligible, hooks = nil, nil, true, {}
 local ns = {
     Eligible = function(token) return eligible and token == unit end,
-    colors = { interruptible = "yellow", locked = "grey" },
+    activeScene = { colors = { interruptible = "yellow", locked = "grey" } },
 }
 NamePlateCastingBarMixin = {}
 for _, method in ipairs({"OnEvent", "UpdateBarFillTexture", "FinishSpell"}) do
@@ -27,7 +27,7 @@ function bar:IsForbidden() return false end
 function bar:IsShown() return true end
 local frame = { unit = unit, castBar = bar, IsForbidden = bar.IsForbidden }
 
-assert(loadfile("Cast.lua"))("EZPlate", ns)
+assert(loadfile("Core/Cast.lua"))("EZPlate", ns)
 ns.InitCast()
 local function check(expected)
     ns.RefreshCast(frame)

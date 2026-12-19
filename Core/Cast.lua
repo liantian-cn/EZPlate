@@ -1,7 +1,16 @@
 local _, ns = ...
 local tinted = {}
 
+local function restore(bar)
+    if bar and tinted[bar] and not bar:IsForbidden() then
+        local texture = bar:GetStatusBarTexture()
+        if texture then texture:SetVertexColor(bar:GetStatusBarColor()) end
+        tinted[bar] = nil
+    end
+end
+
 local function refresh(bar)
+    if not ns.activeScene then return restore(bar) end
     if not bar or bar:IsForbidden() then return end
     local texture = bar:GetStatusBarTexture()
     if not texture then return end
@@ -15,12 +24,16 @@ local function refresh(bar)
     end
     -- 秘密布尔值交给原生纹理接口处理，不在 Lua 中判断其真假。
     if issecretvalue(locked) or locked ~= nil then
-        texture:SetVertexColorFromBoolean(locked, ns.colors.locked, ns.colors.interruptible)
+        local colors = ns.activeScene.colors
+        texture:SetVertexColorFromBoolean(locked, colors.locked, colors.interruptible)
         tinted[bar] = true
-    elseif tinted[bar] then
-        texture:SetVertexColor(bar:GetStatusBarColor())
-        tinted[bar] = nil
+    else
+        restore(bar)
     end
+end
+
+function ns.RestoreCast(frame)
+    restore((frame.CastBarsContainer or frame).castBar)
 end
 
 function ns.RefreshCast(frame)
