@@ -26,14 +26,22 @@ function UnitSelectionType(unit) return units[unit].neutral and 2 or 0 end
 C_NamePlate = { GetNamePlateForUnit = function(unit) return plates[unit] end }
 
 local ns, settings = {}, {}
-local kind, header, delayed = "none"
+local kind, headers, delayed = "none", {}
 C_Timer = { After = function(_, fn) delayed = fn end }
 function IsInInstance() return kind ~= "none", kind end
 function GetInstanceInfo() return "", kind, 1 end
 local playerLevel = 90
 function UnitLevel() return 45 end
 function UnitEffectiveLevel(unit) return unit == "player" and playerLevel or units[unit].level end
-function UnitClassification() return "elite" end
+function UnitClassification(unit) return units[unit].class or "elite" end
+function UnitGUID() return "my-guid" end
+function UnitName() return "自己" end
+local queries = 0
+C_Secrets = { ShouldUnitIdentityBeSecret = function(unit) return units[unit].secret end }
+C_TooltipInfo = { GetUnit = function(unit)
+    queries = queries + 1
+    return { lines = units[unit].lines or {} }
+end }
 function UnitThreatSituation(_, unit) return units[unit].threat end
 function UnitClassBase() return "WARRIOR" end
 function UnitHasPowerType() return false end
@@ -41,10 +49,11 @@ function UnitCastingInfo() return "spell", nil, nil, nil, nil, nil, nil, false e
 NamePlateCastingBarMixin = {}
 C_SpecializationInfo = { GetSpecialization = function() return nil end }
 Enum = { PowerType = { Mana = 0 } }
+Enum.TooltipDataLineType = { QuestTitle = 1, QuestPlayer = 2, QuestObjective = 3 }
 Settings = { VarType = { String = "string" } }
 function CreateSettingsListSectionHeaderInitializer(label) return label end
 function Settings.RegisterVerticalLayoutCategory(name)
-    return name, { AddInitializer = function(_, label) assert(not header); header = label end }
+    return name, { AddInitializer = function(_, label) table.insert(headers, label) end }
 end
 function Settings.RegisterProxySetting(_, id, _, _, default, get, set)
     return { id = id, default = default, get = get, set = set }
@@ -76,7 +85,8 @@ local function add(unit, level)
 end
 
 EZPlateDB = { colors = { large = "bad", normal = "aabbcc" }, dungeonInstance = { difficulty = 1, level = 45 } }
-local files = {"Core/Rules.lua", "Scenes/Dungeon.lua", "Core/Settings.lua", "Core/Cast.lua", "Core/Nameplates.lua"}
+local files = {"Core/Rules.lua", "Scenes/Dungeon.lua", "Scenes/World.lua",
+    "Core/Settings.lua", "Core/Cast.lua", "Core/Nameplates.lua"}
 for _, file in ipairs(files) do
     assert(loadfile(file))("EZPlate", ns)
 end
@@ -85,14 +95,15 @@ fire("ADDON_LOADED", "EZPlate")
 fire("PLAYER_ENTERING_WORLD")
 local unit = "nameplate1"
 local texture, frame = add(unit, 91)
-assert(texture.color == "native" and frame.castBar.color == "native")
-assert(header == "五人本" and settings.EZPLATE_DUNGEON_COLOR_NORMAL.get() == "ff7F7F80")
+assert(texture.color == "C656FE" and frame.castBar.color == "native")
+assert(table.concat(headers, ",") == "五人本,户外" and settings.EZPLATE_DUNGEON_COLOR_NORMAL.get() == "ff7F7F80")
 assert(EZPlateDB.colors.normal == "aabbcc")
 for _, key in ipairs({"NORMAL", "ELITE", "LARGE", "BOSS", "CASTER", "THREAT", "TRANSITION", "INTERRUPTIBLE", "LOCKED"}) do
     assert(settings["EZPLATE_DUNGEON_COLOR_" .. key])
 end
 kind = "party"
 delayed()
+assert(not registered.QUEST_LOG_UPDATE and not registered.UNIT_HEALTH)
 assert(texture.color == "C656FE" and frame.castBar.color == "FEF412")
 assert(EZPlateDB.dungeonInstance == nil)
 add("nameplate2", 45)
@@ -135,7 +146,7 @@ for _, flag in ipairs({"player", "controlled", "dead", "denied", "friendly", "ne
     healthHook(frame)
     assert(texture.color == "C656FE", flag)
 end
-for _, other in ipairs({"raid", "scenario", "none", "arena", "pvp"}) do
+for _, other in ipairs({"raid", "scenario", "interior", "neighbourhood", "arena", "pvp"}) do
     kind = other
     fire("PLAYER_ENTERING_WORLD")
     assert(texture.color == "native" and frame.castBar.color == "native")
@@ -145,7 +156,57 @@ assert(texture.color == "native")
 kind = "party"
 fire("PLAYER_ENTERING_WORLD")
 assert(texture.color == "987654" and frame.castBar.color == "FEF412")
+kind = "none"
+fire("PLAYER_ENTERING_WORLD")
+local mob = units[unit]
+assert(texture.color == "C656FE" and frame.castBar.color == "native")
+mob.lines = { { type = 3, leftText = "收集狼皮：3/10" } }
+for class, color in pairs({worldboss = "DD88FE", rareelite = "FF9900", rare = "FF9900", elite = "C656FE"}) do
+    mob.class = class
+    fire("UNIT_CLASSIFICATION_CHANGED", unit)
+    assert(texture.color == color and queries == 0)
+    mob.denied = true
+    fire("UNIT_HEALTH", unit)
+    assert(texture.color == "7F7F80")
+    mob.denied = nil
+end
+settings.EZPLATE_WORLD_COLOR_RARE.set("ffabcdef")
+assert(EZPlateDB.scenes.world.colors.rare == "ABCDEF" and EZPlateDB.scenes.world.colors.rareElite == "FF9900")
+assert(EZPlateDB.scenes.dungeon.colors.large == "987654")
+mob.class, mob.neutral = "normal", true
+fire("UNIT_FACTION", unit)
+assert(texture.color == "00E5FF")
+fire("UNIT_HEALTH", unit)
+assert(queries == 1)
+mob.lines = {{type = 3, leftText = "10/10"}, {type = 3, leftText = "100%"},
+    {type = 2, leftText = "自己", guid = "other"}, {type = 3, leftText = "0/1"}}
+fire("QUEST_LOG_UPDATE")
+assert(texture.color == "native")
+healthHook(frame)
+assert(queries == 2)
+table.insert(mob.lines, {type = 1})
+table.insert(mob.lines, {type = 3, leftText = "进度：45%"})
+fire("QUEST_LOG_UPDATE")
+assert(texture.color == "00E5FF")
+mob.secret = true
+fire("QUEST_LOG_UPDATE")
+assert(texture.color == "native" and queries == 3)
+mob.secret = nil
+mob.lines = {{type = 2, guid = "my-guid"}, {type = 3, leftText = "0/1"}}
+healthHook(frame)
+assert(texture.color == "00E5FF")
+for _, flag in ipairs({"player", "controlled", "dead", "friendly"}) do
+    mob[flag] = true
+    fire("UNIT_FLAGS", unit)
+    assert(texture.color == "native")
+    mob[flag] = nil
+    healthHook(frame)
+    assert(texture.color == "00E5FF")
+end
 fire("NAME_PLATE_UNIT_REMOVED", unit)
 healthHook(frame)
 assert(texture.color == "native" and frame.castBar.color == "native")
+mob.lines = {}
+fire("NAME_PLATE_UNIT_ADDED", unit)
+assert(texture.color == "native")
 print("Nameplate lifecycle OK")

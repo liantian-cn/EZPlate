@@ -22,6 +22,10 @@ function dungeon.Matches(info)
         and not (C_DelvesUI and C_DelvesUI.HasActiveDelve and C_DelvesUI.HasActiveDelve())
 end
 
+function dungeon.Eligible(unit)
+    return not UnitIsTapDenied(unit) and UnitIsEnemy("player", unit) and UnitSelectionType(unit) ~= 2
+end
+
 function dungeon.HealthKey(unit)
     local threatColor = ns.ThreatColorKey(unit)
     if threatColor then return threatColor end

@@ -10,7 +10,8 @@ local function restore(bar)
 end
 
 local function refresh(bar)
-    if not ns.activeScene then return restore(bar) end
+    local colors = ns.activeScene and ns.activeScene.colors
+    if not colors or not colors.interruptible or not colors.locked then return restore(bar) end
     if not bar or bar:IsForbidden() then return end
     local texture = bar:GetStatusBarTexture()
     if not texture then return end
@@ -24,7 +25,6 @@ local function refresh(bar)
     end
     -- 秘密布尔值交给原生纹理接口处理，不在 Lua 中判断其真假。
     if issecretvalue(locked) or locked ~= nil then
-        local colors = ns.activeScene.colors
         texture:SetVertexColorFromBoolean(locked, colors.locked, colors.interruptible)
         tinted[bar] = true
     else

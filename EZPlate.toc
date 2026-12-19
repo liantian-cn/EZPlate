@@ -2,10 +2,11 @@
 ## Title: EZPlate
 ## Author: liantian-cn
 ## SavedVariables: EZPlateDB
-## Version: 20261219
+## Version: 20261220
 
 Core\Rules.lua
 Scenes\Dungeon.lua
+Scenes\World.lua
 Core\Settings.lua
 Core\Cast.lua
 Core\Nameplates.lua

@@ -4,11 +4,11 @@ local plates = {}
 local tinted = {}
 
 function ns.Eligible(unit)
-    return ns.activeScene ~= nil and unit and unit:match("^nameplate%d+$")
+    local scene = ns.activeScene
+    return scene ~= nil and unit and unit:match("^nameplate%d+$")
         and not UnitIsPlayer(unit) and not UnitPlayerControlled(unit)
-        and not UnitIsDead(unit) and not UnitIsTapDenied(unit)
-        and UnitCanAttack("player", unit) and UnitIsEnemy("player", unit)
-        and UnitSelectionType(unit) ~= 2
+        and not UnitIsDead(unit) and UnitCanAttack("player", unit)
+        and (not scene.Eligible or scene.Eligible(unit))
 end
 
 -- 只染填充纹理，保留暴雪记录的状态条颜色，方便框体复用时恢复。
@@ -27,14 +27,19 @@ local function paintHealth(frame)
     local bar = frame.healthBar
     if not bar or not bar:GetStatusBarTexture() then return end
 
-    if ns.Eligible(unit) then
-        local scene = ns.activeScene
-        local color = scene.colors[scene.HealthKey(unit)]
+    local scene = ns.activeScene
+    local key = ns.Eligible(unit) and scene.HealthKey(unit)
+    if key then
+        local color = scene.colors[key]
         bar:GetStatusBarTexture():SetVertexColor(color:GetRGB())
         tinted[bar] = true
     else
         restore(bar)
     end
+end
+
+function ns.RefreshHealth(unit)
+    if plates[unit] then paintHealth(plates[unit]) end
 end
 
 function ns.RefreshAll()
@@ -47,7 +52,17 @@ function ns.RefreshAll()
 end
 
 local function updateContext()
-    ns.SelectScene()
+    local previous = ns.activeScene
+    if previous and previous.ClearCache then previous.ClearCache() end
+    local scene = ns.SelectScene()
+    if previous ~= scene then
+        if previous and previous.events then
+            for event in pairs(previous.events) do events:UnregisterEvent(event) end
+        end
+        if scene and scene.events then
+            for event in pairs(scene.events) do events:RegisterEvent(event) end
+        end
+    end
     ns.RefreshAll()
 end
 
@@ -59,6 +74,7 @@ local function onUnitChanged(unit)
 end
 
 local function onEvent(_, event, unit)
+    local scene = ns.activeScene
     if event == "NAME_PLATE_UNIT_ADDED" then
         local plate = C_NamePlate.GetNamePlateForUnit(unit, false)
         if plate and not plate:IsForbidden() then
@@ -66,15 +82,18 @@ local function onEvent(_, event, unit)
             onUnitChanged(unit)
         end
     elseif event == "NAME_PLATE_UNIT_REMOVED" then
+        if scene and scene.ClearCache then scene.ClearCache(unit) end
         local frame = plates[unit]
         if frame and not frame:IsForbidden() then
             restore(frame.healthBar)
             ns.RestoreCast(frame)
         end
         plates[unit] = nil
+    elseif scene and scene.events and scene.events[event] then
+        scene.events[event](unit)
     elseif event == "UNIT_THREAT_LIST_UPDATE" or event == "UNIT_THREAT_SITUATION_UPDATE"
         or event == "UNIT_TARGET" then
-        if plates[unit] then paintHealth(plates[unit]) end
+        ns.RefreshHealth(unit)
     elseif event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA"
         or event == "PLAYER_DIFFICULTY_CHANGED"
         or event == "INSTANCE_GROUP_SIZE_CHANGED" then
