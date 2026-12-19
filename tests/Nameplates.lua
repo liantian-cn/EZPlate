@@ -93,7 +93,13 @@ end
 fire("ADDON_LOADED", "Other")
 EZPlateDB.scenes = { world = { colors = { quest = "00E5FF" } } }
 fire("ADDON_LOADED", "EZPlate")
-assert(settings.EZPLATE_WORLD_COLOR_QUEST.get() == "ff00FFFF")
+assert(settings.EZPLATE_WORLD_COLOR_QUEST.get() == "ff00B2C6")
+local cyan = { questColorUpdated = true, colors = { quest = "00FFFF" } }
+ns.scenes[2].MigrateColors(cyan)
+assert(cyan.colors.quest == nil)
+cyan.colors.quest = "00FFFF"
+ns.scenes[2].MigrateColors(cyan)
+assert(cyan.colors.quest == "00FFFF")
 local custom = { colors = { quest = "123456" } }
 ns.scenes[2].MigrateColors(custom)
 assert(custom.colors.quest == "123456")
@@ -183,7 +189,7 @@ assert(EZPlateDB.scenes.world.colors.rare == "ABCDEF" and EZPlateDB.scenes.world
 assert(EZPlateDB.scenes.dungeon.colors.large == "987654")
 mob.class, mob.neutral = "normal", true
 fire("UNIT_FACTION", unit)
-assert(texture.color == "00FFFF")
+assert(texture.color == "00B2C6")
 fire("UNIT_HEALTH", unit)
 assert(queries == 1)
 mob.lines = {{type = 3, leftText = "10/10"}, {type = 3, leftText = "100%"},
@@ -195,21 +201,21 @@ assert(queries == 2)
 table.insert(mob.lines, {type = 1})
 table.insert(mob.lines, {type = 3, leftText = "进度：45%"})
 fire("QUEST_LOG_UPDATE")
-assert(texture.color == "00FFFF")
+assert(texture.color == "00B2C6")
 mob.secret = true
 fire("QUEST_LOG_UPDATE")
 assert(texture.color == "native" and queries == 3)
 mob.secret = nil
 mob.lines = {{type = 2, guid = "my-guid"}, {type = 3, leftText = "0/1"}}
 healthHook(frame)
-assert(texture.color == "00FFFF")
+assert(texture.color == "00B2C6")
 for _, flag in ipairs({"player", "controlled", "dead", "friendly"}) do
     mob[flag] = true
     fire("UNIT_FLAGS", unit)
     assert(texture.color == "native")
     mob[flag] = nil
     healthHook(frame)
-    assert(texture.color == "00FFFF")
+    assert(texture.color == "00B2C6")
 end
 fire("NAME_PLATE_UNIT_REMOVED", unit)
 healthHook(frame)
