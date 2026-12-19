@@ -27,16 +27,19 @@ local function targetsGroup(unit)
         or (IsInRaid() and known(UnitPlayerOrPetInRaid(target)))
 end
 
-function ns.ThreatWarning(unit)
+function ns.ThreatColorKey(unit)
     local threat = UnitThreatSituation("player", unit)
-    if issecretvalue(threat) or threat == 1 or threat == 2 then return false end
+    if issecretvalue(threat) then return nil end
+    -- 仇恨过渡色对所有职责通用，稳定后再按职责判断是否告警。
+    if threat == 1 or threat == 2 then return "transition" end
     local spec = C_SpecializationInfo.GetSpecialization()
     local role = spec and select(5, C_SpecializationInfo.GetSpecializationInfo(spec))
     if role == "TANK" then
-        return threat == 0 or (threat == nil and targetsGroup(unit))
-    else
-        return threat == 3
+        if threat == 0 or (threat == nil and targetsGroup(unit)) then return "threat" end
+    elseif threat == 3 then
+        return "threat"
     end
+    return nil
 end
 
 function ns.IsCaster(unit)

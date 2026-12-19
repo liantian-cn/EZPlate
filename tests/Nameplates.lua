@@ -34,7 +34,7 @@ local playerLevel = 90
 function UnitLevel() return 45 end
 function UnitEffectiveLevel(unit) return unit == "player" and playerLevel or units[unit].level end
 function UnitClassification() return "elite" end
-function UnitThreatSituation(_, unit) return units[unit].threat and 3 or nil end
+function UnitThreatSituation(_, unit) return units[unit].threat end
 function UnitClassBase() return "WARRIOR" end
 function UnitHasPowerType() return false end
 function UnitCastingInfo() return "spell", nil, nil, nil, nil, nil, nil, false end
@@ -88,7 +88,7 @@ local texture, frame = add(unit, 91)
 assert(texture.color == "native" and frame.castBar.color == "native")
 assert(header == "五人本" and settings.EZPLATE_DUNGEON_COLOR_NORMAL.get() == "ff7F7F80")
 assert(EZPlateDB.colors.normal == "aabbcc")
-for _, key in ipairs({"NORMAL", "ELITE", "LARGE", "BOSS", "CASTER", "THREAT", "INTERRUPTIBLE", "LOCKED"}) do
+for _, key in ipairs({"NORMAL", "ELITE", "LARGE", "BOSS", "CASTER", "THREAT", "TRANSITION", "INTERRUPTIBLE", "LOCKED"}) do
     assert(settings["EZPLATE_DUNGEON_COLOR_" .. key])
 end
 kind = "party"
@@ -110,10 +110,20 @@ assert(texture.color == "123456" and EZPlateDB.scenes.dungeon.colors.large == "1
 assert(EZPlateDB.colors.large == "bad")
 large.set(large.default)
 assert(texture.color == "C656FE")
-units[unit].threat = true
+units[unit].threat = 1
+fire("UNIT_THREAT_SITUATION_UPDATE", unit)
+assert(texture.color == "FF9900")
+local transition = settings.EZPLATE_DUNGEON_COLOR_TRANSITION
+transition.set("ff123abc")
+assert(texture.color == "123ABC" and EZPlateDB.scenes.dungeon.colors.transition == "123ABC")
+transition.set(transition.default)
+units[unit].threat = 3
 fire("UNIT_THREAT_LIST_UPDATE", unit)
 assert(texture.color == "FD373C")
-units[unit].threat = false
+units[unit].threat = 2
+fire("UNIT_THREAT_LIST_UPDATE", unit)
+assert(texture.color == "FF9900")
+units[unit].threat = 0
 healthHook(frame)
 assert(texture.color == "C656FE")
 

@@ -49,7 +49,14 @@ mob.threat = 3
 check("threat")
 role = "HEALER"
 check("threat")
-mob.threat = 2
+for _, spec in ipairs({"DAMAGER", "HEALER", "TANK"}) do
+    role = spec
+    for status = 1, 2 do
+        mob.threat = status
+        check("transition")
+    end
+end
+role, mob.threat = "DAMAGER", 0
 check("boss")
 mob = { level = -1, class = "normal" }
 check("boss")
@@ -67,10 +74,8 @@ check("normal")
 role = "TANK"
 mob = { level = 89, class = "rareelite", threat = 0 }
 check("threat")
-for status = 1, 3 do
-    mob.threat = status
-    check("elite")
-end
+mob.threat = 3
+check("elite")
 mob.threat, mob.combat, mob.target = nil, true, "other"
 check("elite")
 mob.target = "party"
