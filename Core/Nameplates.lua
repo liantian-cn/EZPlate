@@ -102,10 +102,13 @@ local function onEvent(_, event, unit)
             -- 过图时副本信息可能稍晚才就绪。
             C_Timer.After(0.25, updateContext)
         end
+    elseif event == "GROUP_ROSTER_UPDATE" then
+        if scene and scene.UpdateRoster then scene.UpdateRoster() end
+        ns.RefreshAll()
     elseif event == "PLAYER_LEVEL_UP" or event == "PLAYER_LEVEL_CHANGED"
         or (event == "UNIT_LEVEL" and unit == "player")
         or event == "PLAYER_SPECIALIZATION_CHANGED" or event == "PLAYER_REGEN_ENABLED"
-        or event == "PLAYER_REGEN_DISABLED" or event == "GROUP_ROSTER_UPDATE" then
+        or event == "PLAYER_REGEN_DISABLED" then
         ns.RefreshAll()
     else
         onUnitChanged(unit)

@@ -85,7 +85,7 @@ local function add(unit, level)
 end
 
 EZPlateDB = { colors = { large = "bad", normal = "aabbcc" }, dungeonInstance = { difficulty = 1, level = 45 } }
-local files = {"Core/Rules.lua", "Scenes/Dungeon.lua", "Scenes/Delve.lua", "Scenes/World.lua",
+local files = {"Core/Rules.lua", "Scenes/Dungeon.lua", "Scenes/Delve.lua", "Scenes/Raid.lua", "Scenes/World.lua",
     "Core/Settings.lua", "Core/Cast.lua", "Core/Nameplates.lua"}
 for _, file in ipairs(files) do
     assert(loadfile(file))("EZPlate", ns)
@@ -95,7 +95,7 @@ EZPlateDB.scenes = { world = { questColorVersion = 2, colors = { quest = "00B2C6
 fire("ADDON_LOADED", "EZPlate")
 assert(settings.EZPLATE_WORLD_COLOR_QUEST.get() == "ff00E5FF")
 assert(EZPlateDB.scenes.world.questColorVersion == nil)
-local world = ns.scenes[3]
+local world = ns.scenes[4]
 local cyan = { questColorUpdated = true, colors = { quest = "00FFFF" } }
 world.MigrateColors(cyan)
 assert(cyan.colors.quest == nil)
@@ -112,7 +112,7 @@ fire("PLAYER_ENTERING_WORLD")
 local unit = "nameplate1"
 local texture, frame = add(unit, 91)
 assert(texture.color == "C656FE" and frame.castBar.color == "native")
-assert(table.concat(headers, ",") == "五人本,地下堡,户外" and settings.EZPLATE_DUNGEON_COLOR_NORMAL.get() == "ff7F7F80")
+assert(table.concat(headers, ",") == "五人本,地下堡,团本,户外" and settings.EZPLATE_DUNGEON_COLOR_NORMAL.get() == "ff7F7F80")
 assert(EZPlateDB.colors.normal == "aabbcc")
 for _, key in ipairs({"NORMAL", "ELITE", "LARGE", "BOSS", "CASTER", "THREAT", "TRANSITION", "INTERRUPTIBLE", "LOCKED"}) do
     assert(settings["EZPLATE_DUNGEON_COLOR_" .. key])
@@ -162,9 +162,46 @@ for _, flag in ipairs({"player", "controlled", "dead", "denied", "friendly", "ne
     healthHook(frame)
     assert(texture.color == "C656FE", flag)
 end
-for _, other in ipairs({"raid", "scenario", "interior", "neighbourhood", "arena", "pvp"}) do
+local count, otherRole, otherThreat = 0, "TANK", 3
+function UnitAffectingCombat() return false end
+function GetNumGroupMembers() return count end
+function IsInRaid() return true end
+function UnitIsUnit(token) return token == "raid1" end
+function UnitGroupRolesAssigned() return otherRole end
+function GetPartyAssignment() return false end
+function UnitThreatSituation(token, target)
+    if token == "raid2" then return otherThreat end
+    return units[target].threat
+end
+C_SpecializationInfo.GetSpecialization = function() return 1 end
+C_SpecializationInfo.GetSpecializationInfo = function() return nil, nil, nil, nil, "TANK" end
+kind = "raid"
+fire("PLAYER_ENTERING_WORLD")
+assert(texture.color == "21A91E" and boss.color == "C656FE")
+settings.EZPLATE_RAID_COLOR_ELITE.set("ff234567")
+settings.EZPLATE_RAID_COLOR_INTERRUPTIBLE.set("ff112233")
+assert(texture.color == "234567" and frame.castBar.color == "112233")
+assert(EZPlateDB.scenes.raid.colors.elite == "234567" and EZPlateDB.scenes.dungeon.colors.elite == "21A91E")
+count = 2
+fire("GROUP_ROSTER_UPDATE")
+assert(texture.color == "234567")
+otherThreat = 0
+fire("UNIT_THREAT_LIST_UPDATE", unit)
+assert(texture.color == "FD373C")
+otherThreat = 3
+fire("UNIT_THREAT_LIST_UPDATE", unit)
+assert(texture.color == "234567")
+otherRole = "DAMAGER"
+fire("ROLE_CHANGED_INFORM")
+assert(texture.color == "FD373C")
+count = 0
+fire("GROUP_ROSTER_UPDATE")
+assert(texture.color == "234567")
+C_SpecializationInfo.GetSpecialization = function() return nil end
+for _, other in ipairs({"scenario", "interior", "neighbourhood", "arena", "pvp"}) do
     kind = other
     fire("PLAYER_ENTERING_WORLD")
+    assert(not registered.ROLE_CHANGED_INFORM and not registered.PLAYER_ROLES_ASSIGNED)
     assert(texture.color == "native" and frame.castBar.color == "native")
 end
 large.set("ff987654")

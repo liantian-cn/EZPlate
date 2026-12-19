@@ -2,6 +2,19 @@ local _, ns = ...
 -- 注册顺序也是设置页分组顺序。没有匹配场景时只显示暴雪原色。
 ns.scenes = {}
 
+-- 只共用默认值和标签；实际颜色按场景分别保存。
+ns.groupColorSpecs = {
+    { key = "normal", defaultHex = "7F7F80", label = "普通怪" },
+    { key = "elite", defaultHex = "21A91E", label = "普通精英（中怪）" },
+    { key = "large", defaultHex = "C656FE", label = "大怪" },
+    { key = "boss", defaultHex = "DD88FE", label = "首领" },
+    { key = "caster", defaultHex = "AFFE24", label = "法系目标" },
+    { key = "transition", defaultHex = "FF9900", label = "仇恨过渡（仇恨不稳定）" },
+    { key = "threat", defaultHex = "FD373C", label = "仇恨告警（抢仇恨或坦克失仇恨）" },
+    { key = "interruptible", defaultHex = "FEF412", label = "可打断施法" },
+    { key = "locked", defaultHex = "9A9F9D", label = "不可打断施法" },
+}
+
 function ns.SelectScene()
     local _, zone = IsInInstance()
     local _, kind, difficulty = GetInstanceInfo()
@@ -13,6 +26,7 @@ function ns.SelectScene()
     for _, scene in ipairs(ns.scenes) do
         if scene.Matches(info) then
             ns.activeScene = scene
+            if scene.UpdateRoster then scene.UpdateRoster() end
             return scene
         end
     end
@@ -35,7 +49,7 @@ local function targetsGroup(unit)
         or (IsInRaid() and known(UnitPlayerOrPetInRaid(target)))
 end
 
-function ns.ThreatColorKey(unit)
+function ns.ThreatColorKey(unit, otherTankHasAggro)
     local threat = UnitThreatSituation("player", unit)
     if issecretvalue(threat) then return nil end
     -- 仇恨过渡色对所有职责通用，稳定后再按职责判断是否告警。
@@ -43,7 +57,10 @@ function ns.ThreatColorKey(unit)
     local spec = C_SpecializationInfo.GetSpecialization()
     local role = spec and select(5, C_SpecializationInfo.GetSpecializationInfo(spec))
     if role == "TANK" then
-        if threat == 0 or (threat == nil and targetsGroup(unit)) then return "threat" end
+        if threat == 0 or (threat == nil and targetsGroup(unit)) then
+            if otherTankHasAggro and otherTankHasAggro(unit) then return nil end
+            return "threat"
+        end
     elseif threat == 3 then
         return "threat"
     end

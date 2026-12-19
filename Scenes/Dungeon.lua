@@ -2,17 +2,7 @@ local _, ns = ...
 local dungeon = {
     id = "dungeon",
     label = "五人本",
-    colorSpecs = {
-        { key = "normal", defaultHex = "7F7F80", label = "普通怪" },
-        { key = "elite", defaultHex = "21A91E", label = "普通精英（中怪）" },
-        { key = "large", defaultHex = "C656FE", label = "大怪" },
-        { key = "boss", defaultHex = "DD88FE", label = "首领" },
-        { key = "caster", defaultHex = "AFFE24", label = "法系目标" },
-        { key = "transition", defaultHex = "FF9900", label = "仇恨过渡（仇恨不稳定）" },
-        { key = "threat", defaultHex = "FD373C", label = "仇恨告警（抢仇恨或坦克失仇恨）" },
-        { key = "interruptible", defaultHex = "FEF412", label = "可打断施法" },
-        { key = "locked", defaultHex = "9A9F9D", label = "不可打断施法" },
-    },
+    colorSpecs = ns.groupColorSpecs,
 }
 table.insert(ns.scenes, dungeon)
 

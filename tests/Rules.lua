@@ -29,6 +29,7 @@ local function loadRules()
     assert(loadfile("Core/Rules.lua"))("EZPlate", ns)
     assert(loadfile("Scenes/Dungeon.lua"))("EZPlate", ns)
     assert(loadfile("Scenes/Delve.lua"))("EZPlate", ns)
+    assert(loadfile("Scenes/Raid.lua"))("EZPlate", ns)
     assert(ns.SelectScene().id == "dungeon")
 end
 local function check(expected)
@@ -92,8 +93,7 @@ mob.level = 47
 check("boss")
 mob.level = 45
 check("elite")
-kind, difficulty = "raid", 16
-assert(not ns.SelectScene() and not EZPlateDB.dungeonInstance)
+assert(not EZPlateDB.dungeonInstance)
 kind, difficulty = "party", 208
 assert(ns.SelectScene().id == "delve")
 playerLevel = 90
@@ -137,4 +137,77 @@ for _, id in ipairs({1, 2, 23, 8, 24}) do
     assert(ns.SelectScene().id == "dungeon")
     check("boss")
 end
+-- 团本单刷不染仇恨，首领判断优先于等级，+2 及以上精英均为大怪。
+local count, inRaid = 0, false
+function GetNumGroupMembers() return count end
+function IsInRaid() return inRaid end
+function UnitIsUnit(token, other)
+    if token:match("target$") then return other == mob.target end
+    return token == "raid1" and other == "player"
+end
+function UnitGroupRolesAssigned(token)
+    if token == "raid1" or token == "raid2" or token == "party1" then return "TANK" end
+    return "DAMAGER"
+end
+function GetPartyAssignment(mark, token)
+    return (mark == "MAINTANK" and token == "raid3") or (mark == "MAINASSIST" and token == "raid4")
+end
+local aggro = { raid1 = 3, raid4 = 3, raidpet2 = 3 }
+function UnitThreatSituation(token)
+    if token == "player" then return mob.threat end
+    return aggro[token]
+end
+kind, difficulty, role = "raid", 16, "DAMAGER"
+assert(ns.SelectScene().id == "raid")
+mob = { class = "elite", level = 91, threat = 3 }
+check("elite")
+mob.mana = true
+check("caster")
+mob.level = 92
+check("large")
+mob.class, mob.level = "rareelite", 93
+check("large")
+function UnitIsBossMob() return mob.boss end
+mob.boss = secret
+check("large")
+mob.boss = true
+check("boss")
+mob = { class = "normal", level = 90, job = "PALADIN", threat = 2 }
+check("caster")
+mob.job = nil
+check("normal")
+mob.level = -1
+check("boss")
+mob = { class = "worldboss", level = 90, threat = 3 }
+check("boss")
+count, inRaid = 4, true
+ns.activeScene.UpdateRoster()
+check("threat")
+role = "HEALER"
+check("threat")
+role = "TANK"
+check("boss")
+mob.threat = 0
+check("threat")
+aggro.raid2 = 3
+check("boss")
+for _, status in ipairs({1, 2}) do
+    mob.threat = status
+    check("transition")
+end
+mob.threat, mob.combat, mob.target = nil, true, "raid"
+check("boss")
+aggro.raid2 = 2
+check("threat")
+aggro.raid3 = 3
+check("boss")
+aggro.raid3, mob.target = nil, nil
+check("boss")
+mob.threat = secret
+check("boss")
+count, inRaid, mob.threat, aggro.party1 = 2, false, 0, 3
+ns.activeScene.UpdateRoster()
+check("boss")
+aggro.party1 = 0
+check("threat")
 print("Rules OK")
