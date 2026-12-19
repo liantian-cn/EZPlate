@@ -1,8 +1,14 @@
 ## Interface: 16001, 120000, 120001, 120005, 120007, 120100, 120105, 120107
 ## Title: EZPlate
+## Category: EZ
+## IconTexture: Interface\Icons\INV_Misc_Spyglass_03
+## Notes: Colors Blizzard nameplate health and cast bars. Customize colors separately for dungeons, delves, raids, and the open world.
+## Notes-zhCN: 为暴雪原生姓名板的血条和施法条染色。五人本、地下堡、团本和户外可分别设置配色。
+## Notes-zhTW: 為暴雪原生名條的血量條和施法條上色。五人副本、探究、團隊副本和野外可分別設定配色。
 ## Author: liantian-cn
-## SavedVariables: EZPlateDB
 ## Version: 20261220
+## SavedVariables: EZPlateDB
+## LoadSavedVariablesFirst: 1
 
 Core\Rules.lua
 Scenes\Dungeon.lua
