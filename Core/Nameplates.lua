@@ -47,26 +47,15 @@ function ns.RefreshAll()
 end
 
 local function updateContext()
-    local scene = ns.SelectScene()
-    -- 先确定整批姓名板的基准，再统一着色，避免受遍历顺序影响。
-    if scene and scene.Observe then
-        for unit in pairs(plates) do
-            if ns.Eligible(unit) then scene.Observe(unit) end
-        end
-    end
+    ns.SelectScene()
     ns.RefreshAll()
 end
 
 local function onUnitChanged(unit)
     local frame = plates[unit]
     if not frame or frame:IsForbidden() or frame.unit ~= unit then return end
-    local scene = ns.activeScene
-    if scene and scene.Observe and ns.Eligible(unit) and scene.Observe(unit) then
-        ns.RefreshAll()
-    else
-        paintHealth(frame)
-        ns.RefreshCast(frame)
-    end
+    paintHealth(frame)
+    ns.RefreshCast(frame)
 end
 
 local function onEvent(_, event, unit)
@@ -88,14 +77,15 @@ local function onEvent(_, event, unit)
         if plates[unit] then paintHealth(plates[unit]) end
     elseif event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA"
         or event == "PLAYER_DIFFICULTY_CHANGED"
-        or event == "PLAYER_LEVEL_UP" or event == "INSTANCE_GROUP_SIZE_CHANGED"
-        or (event == "UNIT_LEVEL" and unit == "player") then
+        or event == "INSTANCE_GROUP_SIZE_CHANGED" then
         updateContext()
         if event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" then
             -- 过图时副本信息可能稍晚才就绪。
             C_Timer.After(0.25, updateContext)
         end
-    elseif event == "PLAYER_SPECIALIZATION_CHANGED" or event == "PLAYER_REGEN_ENABLED"
+    elseif event == "PLAYER_LEVEL_UP" or event == "PLAYER_LEVEL_CHANGED"
+        or (event == "UNIT_LEVEL" and unit == "player")
+        or event == "PLAYER_SPECIALIZATION_CHANGED" or event == "PLAYER_REGEN_ENABLED"
         or event == "PLAYER_REGEN_DISABLED" or event == "GROUP_ROSTER_UPDATE" then
         ns.RefreshAll()
     else
@@ -108,6 +98,7 @@ events:SetScript("OnEvent", function(self, _, name)
     if name ~= addonName then return end
     self:UnregisterEvent("ADDON_LOADED")
     if type(EZPlateDB) ~= "table" then EZPlateDB = {} end
+    EZPlateDB.dungeonInstance = nil -- 清除旧版最低精英等级缓存，保留各场景配色。
     ns.InitSettings()
     ns.InitCast()
     hooksecurefunc("CompactUnitFrame_UpdateHealthColor", paintHealth)
@@ -117,7 +108,8 @@ events:SetScript("OnEvent", function(self, _, name)
         "UNIT_LEVEL", "UNIT_CLASSIFICATION_CHANGED", "UNIT_FACTION", "UNIT_FLAGS",
         "UNIT_THREAT_LIST_UPDATE", "UNIT_THREAT_SITUATION_UPDATE", "UNIT_TARGET",
         "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "INSTANCE_GROUP_SIZE_CHANGED",
-        "PLAYER_LEVEL_UP", "PLAYER_DIFFICULTY_CHANGED", "PLAYER_SPECIALIZATION_CHANGED", "GROUP_ROSTER_UPDATE",
+        "PLAYER_LEVEL_UP", "PLAYER_LEVEL_CHANGED", "PLAYER_DIFFICULTY_CHANGED",
+        "PLAYER_SPECIALIZATION_CHANGED", "GROUP_ROSTER_UPDATE",
         "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED",
     }) do
         self:RegisterEvent(event)

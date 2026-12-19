@@ -30,8 +30,9 @@ local kind, header, delayed = "none"
 C_Timer = { After = function(_, fn) delayed = fn end }
 function IsInInstance() return kind ~= "none", kind end
 function GetInstanceInfo() return "", kind, 1 end
-function UnitLevel(unit) return units[unit].level end
-function UnitEffectiveLevel(unit) return unit == "player" and 90 or UnitLevel(unit) end
+local playerLevel = 90
+function UnitLevel() return 45 end
+function UnitEffectiveLevel(unit) return unit == "player" and playerLevel or units[unit].level end
 function UnitClassification() return "elite" end
 function UnitThreatSituation(_, unit) return units[unit].threat and 3 or nil end
 function UnitClassBase() return "WARRIOR" end
@@ -74,7 +75,7 @@ local function add(unit, level)
     return texture, frame
 end
 
-EZPlateDB = { colors = { large = "bad", normal = "aabbcc" } }
+EZPlateDB = { colors = { large = "bad", normal = "aabbcc" }, dungeonInstance = { difficulty = 1, level = 45 } }
 local files = {"Core/Rules.lua", "Scenes/Dungeon.lua", "Core/Settings.lua", "Core/Cast.lua", "Core/Nameplates.lua"}
 for _, file in ipairs(files) do
     assert(loadfile(file))("EZPlate", ns)
@@ -83,7 +84,7 @@ fire("ADDON_LOADED", "Other")
 fire("ADDON_LOADED", "EZPlate")
 fire("PLAYER_ENTERING_WORLD")
 local unit = "nameplate1"
-local texture, frame = add(unit, 90)
+local texture, frame = add(unit, 91)
 assert(texture.color == "native" and frame.castBar.color == "native")
 assert(header == "五人本" and settings.EZPLATE_DUNGEON_COLOR_NORMAL.get() == "ff7F7F80")
 assert(EZPlateDB.colors.normal == "aabbcc")
@@ -92,9 +93,17 @@ for _, key in ipairs({"NORMAL", "ELITE", "LARGE", "BOSS", "CASTER", "THREAT", "I
 end
 kind = "party"
 delayed()
-assert(texture.color == "21A91E" and frame.castBar.color == "FEF412")
-add("nameplate2", 89)
-assert(texture.color == "C656FE")
+assert(texture.color == "C656FE" and frame.castBar.color == "FEF412")
+assert(EZPlateDB.dungeonInstance == nil)
+add("nameplate2", 45)
+local boss = add("nameplate3", 92)
+assert(boss.color == "DD88FE" and texture.color == "C656FE")
+playerLevel = 91
+fire("PLAYER_LEVEL_CHANGED")
+assert(texture.color == "21A91E" and boss.color == "C656FE")
+playerLevel = 90
+fire("UNIT_LEVEL", "player")
+assert(texture.color == "C656FE" and boss.color == "DD88FE")
 local large = settings.EZPLATE_DUNGEON_COLOR_LARGE
 large.set("00123456")
 assert(texture.color == "123456" and EZPlateDB.scenes.dungeon.colors.large == "123456")

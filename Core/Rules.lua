@@ -4,20 +4,15 @@ ns.scenes = {}
 
 function ns.SelectScene()
     local _, zone = IsInInstance()
-    local _, kind, difficulty, _, _, _, _, map, _, lfg, _, server = GetInstanceInfo()
-    local info = { zone = zone, kind = kind, difficulty = difficulty, map = map, lfg = lfg, server = server }
-    local selected
+    local _, kind, difficulty = GetInstanceInfo()
+    local info = { zone = zone, kind = kind, difficulty = difficulty }
     for _, scene in ipairs(ns.scenes) do
         if scene.Matches(info) then
-            selected = scene
-            break
+            ns.activeScene = scene
+            return scene
         end
     end
-    local previous = ns.activeScene
-    if previous and previous ~= selected and previous.Leave then previous.Leave() end
-    ns.activeScene = selected
-    if selected and selected.UpdateContext then selected.UpdateContext(info) end
-    return selected
+    ns.activeScene = nil
 end
 
 local function known(value)

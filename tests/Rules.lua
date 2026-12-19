@@ -1,20 +1,16 @@
 -- 模拟副本上下文、专精和单位接口，逐项检查优先级。
 local ns, mob, secret = {}, {}, {}
-local kind, difficulty, map, lfg, server = "party", 8, 1, 99, 5
-local role, playerLevel = "DAMAGER", 88
+local kind, difficulty = "party", 8
+local role, playerLevel = "DAMAGER", 90
 EZPlateDB = {}
 Enum = { PowerType = { Mana = 0 } }
 function issecretvalue(value) return value == secret end
 function IsInInstance() return kind ~= "none", kind end
 function GetInstanceInfo()
-    return "", kind, difficulty, nil, nil, nil, nil, map, nil, lfg, nil, server
+    return "", kind, difficulty, nil, nil, nil, nil, 1, nil, 99
 end
-function GetMaximumExpansionLevel() return 12 end
-function GetMaxLevelForExpansionLevel() return 90 end
 function UnitEffectiveLevel(unit) return unit == "player" and playerLevel or mob.level end
-function UnitLevel() return mob.level end
 function UnitClassification() return mob.class end
-function UnitIsBossMob() return mob.boss end
 function UnitClassBase() return mob.job end
 function UnitHasPowerType() return mob.mana end
 function UnitPowerType() return mob.power end
@@ -81,14 +77,14 @@ mob.target = "party"
 check("threat")
 mob.combat = false
 check("elite")
-assert(ns.activeScene.Observe("nameplate1"))
-mob.level = 90
+playerLevel, mob.level = 45, 46
 loadRules()
 check("large")
-server = 6
-ns.SelectScene()
+mob.level = 47
+check("boss")
+mob.level = 45
 check("elite")
-kind, difficulty, lfg = "raid", 16, nil
+kind, difficulty = "raid", 16
 assert(not ns.SelectScene() and not EZPlateDB.dungeonInstance)
 kind, difficulty = "party", 208
 assert(not ns.SelectScene())
@@ -96,6 +92,7 @@ difficulty = 1
 C_DelvesUI = { HasActiveDelve = function() return true end }
 assert(not ns.SelectScene())
 C_DelvesUI = nil
+playerLevel, mob.level = 90, 92
 for _, id in ipairs({1, 2, 23, 8, 24}) do
     difficulty = id
     assert(ns.SelectScene().id == "dungeon")
