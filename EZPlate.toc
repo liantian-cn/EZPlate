@@ -1,0 +1,10 @@
+## Interface: 16001, 120000, 120001, 120005, 120007, 120100, 120105, 120107
+## Title: EZPlate
+## Author: liantian-cn
+## SavedVariables: EZPlateDB
+## Version: 20261219
+
+Settings.lua
+Rules.lua
+Cast.lua
+EZPlate.lua
