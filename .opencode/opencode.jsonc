@@ -1,0 +1,10 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "references": {
+    "wow-ui-source": {
+      "repository": "Gethe/wow-ui-source",
+      "branch": "12.2.0",
+      "description": "暴雪官方 UI/Lua 源代码镜像",
+    },
+  },
+}
