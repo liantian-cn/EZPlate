@@ -31,7 +31,9 @@ end
 function ns.InitSettings()
     local db = _G.EZPlateDB
     if type(db.scenes) ~= "table" then db.scenes = {} end
-    local category, layout = settings.RegisterVerticalLayoutCategory(addonName)
+    local title = C_AddOns.GetAddOnMetadata(addonName, "Title")
+    if not title or title == "" then title = addonName end
+    local category, layout = settings.RegisterVerticalLayoutCategory(title)
     for _, scene in ipairs(ns.scenes) do
         -- 新场景不继承旧版全局配色；旧数据保留以便回退。
         local config = db.scenes[scene.id]

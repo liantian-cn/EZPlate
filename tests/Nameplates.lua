@@ -50,6 +50,11 @@ NamePlateCastingBarMixin = {}
 C_SpecializationInfo = { GetSpecialization = function() return nil end }
 Enum = { PowerType = { Mana = 0 } }
 Enum.TooltipDataLineType = { QuestTitle = 1, QuestPlayer = 2, QuestObjective = 3 }
+local title = "|cFFFF9900EZ|r || 姓名板"
+C_AddOns = { GetAddOnMetadata = function(addon, key)
+    assert(addon == "EZPlate" and key == "Title")
+    return title
+end }
 Settings = { VarType = { String = "string" } }
 function CreateSettingsListSectionHeaderInitializer(label) return label end
 function Settings.RegisterVerticalLayoutCategory(name)
@@ -59,7 +64,7 @@ function Settings.RegisterProxySetting(_, id, _, _, default, get, set)
     return { id = id, default = default, get = get, set = set }
 end
 function Settings.CreateColorSwatch(_, setting) settings[setting.id] = setting end
-function Settings.RegisterAddOnCategory(name) assert(name == "EZPlate") end
+function Settings.RegisterAddOnCategory(name) assert(name == (title or "EZPlate")) end
 function CreateColorFromHexString(argb)
     assert(#argb == 8)
     return { GetRGB = function() return argb:sub(3) end }
@@ -281,4 +286,6 @@ assert(texture.color == "native" and frame.castBar.color == "native")
 mob.lines = {}
 fire("NAME_PLATE_UNIT_ADDED", unit)
 assert(texture.color == "native")
+title = nil
+ns.InitSettings()
 print("Nameplate lifecycle OK")
